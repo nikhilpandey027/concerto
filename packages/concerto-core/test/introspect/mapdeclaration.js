@@ -481,11 +481,21 @@ describe('MapDeclaration', () => {
         });
 
 
-        it('should throw when map value is a map declaration', function() {
-            (() => {
-                let decl = introspectUtils.loadLastDeclaration('test/data/parser/mapdeclaration/mapdeclaration.badvalue.declaration.map.cto', MapDeclaration);
-                decl.validate();
-            }).should.throw(/MapDeclaration as Map Type Value is not supported:/);
+        it('should report the source location when a map value is a map declaration', () => {
+            const fileName = 'test/data/parser/mapdeclaration/mapdeclaration.badvalue.declaration.map.cto';
+            const definitions = fs.readFileSync(fileName, 'utf8');
+            const invalidModel = ParserUtil.newModelFile(modelManager, definitions, fileName, false);
+            const decl = invalidModel.getDeclarations(MapDeclaration).at(-1);
+
+            const error = expect(() => decl.validate()).to.throw(
+                IllegalModelException,
+                'MapDeclaration as Map Type Value is not supported: Dictionary'
+            );
+            error.to.include({ fileName });
+            error.to.have.property('fileLocation').that.has.nested.include({
+                'start.line': 23,
+                'start.column': 3
+            });
         });
 
         it('should throw for an undeclared map value type', () => {
